@@ -1,0 +1,23 @@
+{
+  "localPort": 3033,
+  "providers": [
+    {
+      "name": "FreeLLMAPI",
+      "baseUrl": "http://localhost:3001/v1",
+      "models": ["claude-haiku-4-5", "claude-sonnet-4-5", "claude-opus-4-5"],
+      "apiKey": "your-freellmapi-key-here"
+    },
+    {
+      "name": "OPEN AGENTIC FREE",
+      "baseUrl": "https://openagentic.id/api/v1",
+      "models": ["deepseek-v4.1-flash-free"],
+      "apiKey": "your-openagentic-key-here"
+    },
+    {
+      "name": "GEMINI AI STUDIO",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "models": ["gemma-4-31b-it", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"],
+      "apiKey": "your-gemini-key-here"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Local config with API keys — copy config.json.sample instead
+config.json
+
+# Build output
+ai-router
+*.exe
+
+# Logs
+*.log
+
+# OS
+.DS_Store
