@@ -215,19 +215,50 @@ serve({
           // Log which provider we're attempting
           console.log(`🎯 Trying provider: "${provider.name}" (base: ${provider.baseUrl.slice(0, 30)}...${effectiveModel ? "" : " [no model hint]"})`);
 
-          // Build the upstream URL from the provider config
+          // Build the upstream URL from the provider config.
+          // Strip the leading /v1 prefix from the incoming path because baseUrl
+          // already points at the provider's versioned API base (e.g. .../api/v1).
           const originalPath = url.pathname;
           const upstreamBase = provider.baseUrl.endsWith("/")
             ? provider.baseUrl.slice(0, -1)
             : provider.baseUrl;
 
-          // Construct the full upstream URL
-          const upstreamUrl = new URL(originalPath, upstreamBase).toString();
+          let forwardPath = originalPath;
+          if (forwardPath === "/v1") {
+            forwardPath = "/";
+          } else if (forwardPath.startsWith("/v1/")) {
+            forwardPath = forwardPath.slice(3); // keep leading slash: /v1/chat/completions -> /chat/completions
+          }
+          if (!forwardPath.startsWith("/")) forwardPath = "/" + forwardPath;
+
+          const upstreamUrl = upstreamBase + forwardPath;
 
           // Create the upstream request (use cached body if we read it for model detection).
+          // Forward headers but drop hop-by-hop / client-specific headers that can
+          // make upstream CDNs reject the request (e.g. Host: localhost:3033 -> 403).
+          const forwardHeaders = new Headers();
+          const hopByHop = new Set([
+            "host", "content-length", "connection", "transfer-encoding",
+            "keep-alive", "upgrade", "te", "trailer", "proxy-authorization",
+            "proxy-connection", "accept-encoding"
+          ]);
+          request.headers.forEach((value, key) => {
+            if (!hopByHop.has(key.toLowerCase())) {
+              forwardHeaders.set(key, value);
+            }
+          });
+
+          // Some providers/CDNs block unknown clients; use a stable UA.
+          if (!forwardHeaders.has("user-agent")) {
+            forwardHeaders.set("User-Agent", "curl/8.7.1");
+          }
+          if (!forwardHeaders.has("accept")) {
+            forwardHeaders.set("Accept", "application/json");
+          }
+
           const upstreamRequest = new Request(upstreamUrl, {
             method: request.method,
-            headers: new Headers(request.headers),
+            headers: forwardHeaders,
             body: requestBody ?? request.body,
             redirect: "follow"
           });

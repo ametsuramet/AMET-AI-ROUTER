@@ -13,3 +13,4 @@ ai-router
 
 # OS
 .DS_Store
+config.json.bak
